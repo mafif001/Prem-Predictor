@@ -6,7 +6,7 @@ def get_outcome(home_goals: int, away_goals: int) -> str:
     else:
         return "D"
 
-def score_prediction(pred: tuple(int, int), actual: tuple[int, int]) ->int:
+def score_prediction(pred: tuple[int, int], actual: tuple[int, int]) ->int:
     pred_home, pred_away = pred
     actual_home, actual_away = actual
 
