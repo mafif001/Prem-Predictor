@@ -1,25 +1,23 @@
-from data import CURRENT_SEASON, load_seasons
+from data import CURRENT_SEASON, PAST_SEASONS, load_seasons
 from fixtures import next_gameweek_fixtures
-from model import simple_ratings
-from pick import rank_picks
+from model import weighted_ratings
+from pick import DRAW_MARGIN
+from predictions import build_predictions
 
-df = load_seasons([CURRENT_SEASON])
-ratings = simple_ratings(df)
+df = load_seasons(PAST_SEASONS + [CURRENT_SEASON])
+ratings = weighted_ratings(df)
 
 print(f"Base: {ratings.base:.2f}   Home advantage: {ratings.home_advantage:.2f}")
-print("\nTeams, best attack first (defense: lower is better):")
 
-for team in sorted(ratings.attack, key=ratings.attack.get, reverse=True):
+# Only show teams in this season (ratings also include relegated teams)
+current_teams = set(df[df["season"] == CURRENT_SEASON]["home_team"])
+
+print("\nTeams, best attack first (defense: lower is better):")
+for team in sorted(current_teams, key=ratings.attack.get, reverse=True):
     print(f"  {team:<15} attack {ratings.attack[team]:.2f}   defense {ratings.defense[team]:.2f}")
 
 gameweek, fixtures = next_gameweek_fixtures()
 
 print(f"\nGameweek {gameweek} picks:")
-for home, away in fixtures:
-    home_xg, away_xg = ratings.expected_goals(home, away)
-    pick, points = rank_picks(home_xg, away_xg)[0]
-
-    print(
-        f"  {home:<15} vs {away:<15} xG {home_xg:.2f}-{away_xg:.2f}"
-        f"  ->  pick {pick[0]}-{pick[1]}  ({points:.2f} expected pts)"
-    )
+table = build_predictions(ratings, fixtures, DRAW_MARGIN)
+print(table.to_string(index=False))
